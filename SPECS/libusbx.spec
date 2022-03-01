@@ -1,7 +1,7 @@
 Summary:        Library for accessing USB devices
 Name:           libusbx
-Version:        1.0.24
-Release:        4%{?dist}
+Version:        1.0.25
+Release:        2%{?dist}
 # upstream libusbx has merged back with libusb and is now called libusb again
 # but we already have a libusb package for the old libusb-compat-0.1, renaming
 # that to libusb-compat while at the same time giving this its name is a bit
@@ -14,9 +14,14 @@ BuildRequires: make
 Provides:       libusb1 = %{version}-%{release}
 Obsoletes:      libusb1 <= 1.0.9
 
-Patch001:       0001-linux_usbfs-Accept-sysfs-attributes-not-terminated-w.patch
-Patch002:       0001-linux_usbfs-Fix-parsing-of-descriptors-for-multi-con.patch
-Patch003:       0002-linux_usbfs-Gracefully-handle-buggy-devices-with-a-c.patch
+# Fix a crash after libusb_exit API has been misused
+# https://bugzilla.redhat.com/show_bug.cgi?id=2050638
+Patch0001:      https://github.com/libusb/libusb/pull/1058.patch
+# Fix a crash if a transfer outlives closing the device
+Patch0002:      https://github.com/libusb/libusb/pull/1073.patch
+
+# Pull in coverity related fixes
+Patch9999:      https://github.com/libusb/libusb/pull/1067.patch
 
 %description
 This package provides a way for applications to access USB devices.
@@ -123,6 +128,16 @@ LD_LIBRARY_PATH=libusb/.libs $RPM_BUILD_ROOT%{_bindir}/libusb-example-listdevs
 
 
 %changelog
+* Tue Feb 15 2022 Benjamin Berg <bberg@redhat.com> - 1.0.25-2
+- Fix a crash if a transfer outlives closing the device
+  Related: #1938801
+
+* Thu Feb 10 2022 Benjamin Berg <bberg@redhat.com> - 1.0.25-1
+- Update to 1.0.25
+- Fix a crash after libusb_exit API has been misused
+- Add patchset to fix covscan reports
+  Resolves: #1938801
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 1.0.24-4
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
