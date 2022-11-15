@@ -1,22 +1,23 @@
 Summary:        Library for accessing USB devices
 Name:           libusbx
-Version:        1.0.24
-Release:        4%{?dist}
+%define upstream 1.0.26
+Version:        %( echo %{upstream} | sed s/-/~/ )
+Release:        1%{?dist}
 # upstream libusbx has merged back with libusb and is now called libusb again
 # but we already have a libusb package for the old libusb-compat-0.1, renaming
 # that to libusb-compat while at the same time giving this its name is a bit
 # tricky, lets stick with the libusbx name for now
-Source0:        https://github.com/libusb/libusb/releases/download/v%{version}/libusb-%{version}.tar.bz2
+Source0:        https://github.com/libusb/libusb/releases/download/v%{upstream}/libusb-%{upstream}.tar.bz2
 License:        LGPLv2+
 URL:            http://libusb.info
 BuildRequires:  systemd-devel doxygen libtool
-BuildRequires: make
+BuildRequires:  make
+#BuildRequires:  umockdev-devel >= 0.16.0
 Provides:       libusb1 = %{version}-%{release}
 Obsoletes:      libusb1 <= 1.0.9
 
-Patch001:       0001-linux_usbfs-Accept-sysfs-attributes-not-terminated-w.patch
-Patch002:       0001-linux_usbfs-Fix-parsing-of-descriptors-for-multi-con.patch
-Patch003:       0002-linux_usbfs-Gracefully-handle-buggy-devices-with-a-c.patch
+# Pull in coverity related fixes
+Patch9991:      https://github.com/libusb/libusb/pull/1067.patch
 
 %description
 This package provides a way for applications to access USB devices.
@@ -60,7 +61,7 @@ This package contains tests and examples for %{name}.
 
 
 %prep
-%autosetup -p1 -n libusb-%{version}
+%autosetup -p1 -n libusb-%{upstream}
 chmod -x examples/*.c
 mkdir -p m4
 
@@ -80,6 +81,7 @@ popd
 %{make_install}
 mkdir -p $RPM_BUILD_ROOT%{_bindir}
 install -m 755 tests/.libs/stress $RPM_BUILD_ROOT%{_bindir}/libusb-test-stress
+#install -m 755 tests/.libs/umockdev $RPM_BUILD_ROOT%{_bindir}/libusb-test-umockdev
 install -m 755 examples/.libs/testlibusb \
     $RPM_BUILD_ROOT%{_bindir}/libusb-test-libusb
 # Some examples are very device-specific / require specific hw and miss --help
@@ -94,6 +96,7 @@ rm $RPM_BUILD_ROOT%{_libdir}/*.la
 %check
 LD_LIBRARY_PATH=libusb/.libs ldd $RPM_BUILD_ROOT%{_bindir}/libusb-test-stress
 LD_LIBRARY_PATH=libusb/.libs $RPM_BUILD_ROOT%{_bindir}/libusb-test-stress
+#LD_LIBRARY_PATH=libusb/.libs $RPM_BUILD_ROOT%{_bindir}/libusb-test-umockdev
 LD_LIBRARY_PATH=libusb/.libs $RPM_BUILD_ROOT%{_bindir}/libusb-test-libusb
 LD_LIBRARY_PATH=libusb/.libs $RPM_BUILD_ROOT%{_bindir}/libusb-example-listdevs
 
@@ -119,10 +122,31 @@ LD_LIBRARY_PATH=libusb/.libs $RPM_BUILD_ROOT%{_bindir}/libusb-example-listdevs
 %{_bindir}/libusb-example-listdevs
 %{_bindir}/libusb-example-xusb
 %{_bindir}/libusb-test-stress
+#%{_bindir}/libusb-test-umockdev
 %{_bindir}/libusb-test-libusb
 
 
 %changelog
+* Tue Apr 12 2022 Benjamin Berg <bberg@redhat.com> - 1.0.26
+- Pull in new upstream libusb containing important regression fixes
+  Resolves: #2058730
+  Resolves: #1938801
+
+* Mon Feb 28 2022 Benjamin Berg <bberg@redhat.com> - 1.0.25-3
+- Updated and new regression fixes
+  Resolves: #2058730
+  Related: #1938801
+
+* Tue Feb 15 2022 Benjamin Berg <bberg@redhat.com> - 1.0.25-2
+- Fix a crash if a transfer outlives closing the device
+  Related: #1938801
+
+* Thu Feb 10 2022 Benjamin Berg <bberg@redhat.com> - 1.0.25-1
+- Update to 1.0.25
+- Fix a crash after libusb_exit API has been misused
+- Add patchset to fix covscan reports
+  Resolves: #1938801
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 1.0.24-4
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
